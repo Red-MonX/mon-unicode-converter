@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Mon Unicode Converter",
+    "slug": "mon-unicode-converter",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "backgroundColor": "#0B1020"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.redmonx.monunicodeconverter"
+    },
+    "android": {
+      "package": "com.redmonx.monunicodeconverter",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B1020"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}

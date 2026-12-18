@@ -2,17 +2,20 @@ import React, { useMemo, useState } from 'react';
 import { Alert, Keyboard, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Clipboard from 'expo-clipboard';
+import { useFonts } from 'expo-font';
 import { Rabbit } from './src/rabbit';
 
 const COLORS = { bg:'#0B1020', panel:'#141C31', panel2:'#10182B', line:'#283550', text:'#F4F7FF', muted:'#91A0BA', teal:'#5EEAD4', violet:'#A78BFA', danger:'#FB7185' };
 
 export default function App() {
+  const [fontsLoaded] = useFonts({ MonLegacy: require('./assets/fonts/Mon.ttf'), Pyidaungsu: require('./assets/fonts/pyidaungsu.ttf') });
   const [unicode, setUnicode] = useState('');
   const [mon, setMon] = useState('');
   const [active, setActive] = useState<'unicode'|'mon'>('unicode');
   const [copied, setCopied] = useState('');
   const { width } = useWindowDimensions();
   const wide = width >= 720;
+  if (!fontsLoaded) return <View style={styles.root}><StatusBar style="light" /><Text style={{color:COLORS.text,textAlign:'center',marginTop:80}}>Loading Mon fonts…</Text></View>;
   const count = useMemo(() => (active === 'unicode' ? unicode : mon).length, [active, unicode, mon]);
 
   const changeUnicode = (value: string) => {
@@ -50,7 +53,7 @@ export default function App() {
         textAlignVertical="top"
         placeholder={type==='unicode'?'Type or paste Unicode text here…':'Type or paste Mon legacy text here…'}
         placeholderTextColor="#66748E"
-        style={[styles.input, { minHeight: wide ? 300 : 190 }]}
+        style={[styles.input, { minHeight: wide ? 300 : 190, fontFamily: type === 'unicode' ? 'Pyidaungsu' : 'MonLegacy' }]}
         accessibilityLabel={title + ' text'}
         autoCorrect={false}
         spellCheck={false}
@@ -118,7 +121,7 @@ const styles = StyleSheet.create({
   page:{width:'100%',maxWidth:1120,alignSelf:'center',paddingHorizontal:20,paddingTop:Platform.OS==='web'?28:18,paddingBottom:44},
   topbar:{flexDirection:'row',alignItems:'center',gap:12,marginBottom:36},
   brandMark:{width:46,height:46,borderRadius:15,backgroundColor:'#1C3446',borderWidth:1,borderColor:'#315B66',alignItems:'center',justifyContent:'center'},
-  brandGlyph:{fontSize:25,color:COLORS.teal,fontWeight:'700'},
+  brandGlyph:{fontFamily:'MonLegacy',fontSize:25,color:COLORS.teal,fontWeight:'700'},
   brandName:{color:COLORS.text,fontSize:17,fontWeight:'800',letterSpacing:0.2},
   brandCaption:{color:COLORS.muted,fontSize:9,fontWeight:'800',letterSpacing:2,marginTop:3},
   offline:{flexDirection:'row',alignItems:'center',gap:7,paddingHorizontal:11,paddingVertical:8,borderRadius:20,backgroundColor:'#132B2B'},

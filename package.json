@@ -19,7 +19,8 @@
     "react": "19.0.0",
     "react-native": "0.79.5",
     "react-native-safe-area-context": "5.4.0",
-    "expo-font": "~13.3.2"
+    "expo-font": "~13.3.2",
+    "expo-file-system": "~18.1.11"
   },
   "devDependencies": {
     "@types/react": "~19.0.10",

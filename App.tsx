@@ -79,7 +79,7 @@ export default function App() {
           </View>
           <View style={styles.offline}><View style={styles.onlineDot}/><Text style={styles.offlineText}>ON DEVICE</Text></View>
         </View>
-        {fontError ? <View style={styles.fontWarning}><Text style={styles.fontWarningText}>Custom Mon fonts could not load. The converter is open, but some characters may not display correctly yet.</Text></View> : null}
+        {fontError ? <View style={styles.fontWarning}><Text style={styles.fontWarningText}>Custom Mon fonts could not load. The converter is open, but some characters may not display correctly yet.\n\nFont error: {String(fontError)}</Text></View> : null}
 
         <View style={styles.hero}>
           <Text style={styles.eyebrow}>MON LANGUAGE TOOL</Text>

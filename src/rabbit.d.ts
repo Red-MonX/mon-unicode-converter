@@ -1,0 +1,1 @@
+export const Rabbit: { zg2uni: (input: string) => string; uni2zg: (input: string) => string };

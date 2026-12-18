@@ -8,14 +8,14 @@ import { Rabbit } from './src/rabbit';
 const COLORS = { bg:'#0B1020', panel:'#141C31', panel2:'#10182B', line:'#283550', text:'#F4F7FF', muted:'#91A0BA', teal:'#5EEAD4', violet:'#A78BFA', danger:'#FB7185' };
 
 export default function App() {
-  const [fontsLoaded] = useFonts({ MonLegacy: require('./assets/fonts/Mon.ttf'), Pyidaungsu: require('./assets/fonts/pyidaungsu.ttf') });
+  const [fontsLoaded, fontError] = useFonts({ MonLegacy: require('./assets/fonts/Mon.ttf'), Pyidaungsu: require('./assets/fonts/pyidaungsu.ttf') });
   const [unicode, setUnicode] = useState('');
   const [mon, setMon] = useState('');
   const [active, setActive] = useState<'unicode'|'mon'>('unicode');
   const [copied, setCopied] = useState('');
   const { width } = useWindowDimensions();
   const wide = width >= 720;
-  if (!fontsLoaded) return <View style={styles.root}><StatusBar style="light" /><Text style={{color:COLORS.text,textAlign:'center',marginTop:80}}>Loading Mon fonts…</Text></View>;
+  if (!fontsLoaded && !fontError) return <View style={styles.root}><StatusBar style="light" /><Text style={{color:COLORS.text,textAlign:'center',marginTop:80}}>Loading Mon fonts…</Text></View>;
   const count = useMemo(() => (active === 'unicode' ? unicode : mon).length, [active, unicode, mon]);
 
   const changeUnicode = (value: string) => {
@@ -53,7 +53,7 @@ export default function App() {
         textAlignVertical="top"
         placeholder={type==='unicode'?'Type or paste Unicode text here…':'Type or paste Mon legacy text here…'}
         placeholderTextColor="#66748E"
-        style={[styles.input, { minHeight: wide ? 300 : 190, fontFamily: type === 'unicode' ? 'Pyidaungsu' : 'MonLegacy' }]}
+        style={[styles.input, { minHeight: wide ? 300 : 190, ...(fontsLoaded ? {fontFamily: type === 'unicode' ? 'Pyidaungsu' : 'MonLegacy'} : {}) }]}
         accessibilityLabel={title + ' text'}
         autoCorrect={false}
         spellCheck={false}
@@ -72,13 +72,14 @@ export default function App() {
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
         <View style={styles.topbar}>
-          <View style={styles.brandMark}><Text style={styles.brandGlyph}>မ</Text></View>
+          <View style={styles.brandMark}><Text style={[styles.brandGlyph, !fontsLoaded && {fontFamily:undefined}]}>မ</Text></View>
           <View style={{flex:1}}>
             <Text style={styles.brandName}>Mon Unicode</Text>
             <Text style={styles.brandCaption}>TEXT CONVERTER</Text>
           </View>
           <View style={styles.offline}><View style={styles.onlineDot}/><Text style={styles.offlineText}>ON DEVICE</Text></View>
         </View>
+        {fontError ? <View style={styles.fontWarning}><Text style={styles.fontWarningText}>Custom Mon fonts could not load. The converter is open, but some characters may not display correctly yet.</Text></View> : null}
 
         <View style={styles.hero}>
           <Text style={styles.eyebrow}>MON LANGUAGE TOOL</Text>
@@ -129,7 +130,7 @@ const styles = StyleSheet.create({
   offlineText:{color:COLORS.teal,fontSize:9,fontWeight:'800',letterSpacing:1},
   hero:{padding:24,borderRadius:24,backgroundColor:'#17243A',borderWidth:1,borderColor:'#2A3B58',marginBottom:30,overflow:'hidden'},
   eyebrow:{color:COLORS.teal,fontSize:10,fontWeight:'900',letterSpacing:2,marginBottom:12},
-  heroTitle:{color:COLORS.text,fontSize:wideFont(),fontWeight:'900',lineHeight:43,letterSpacing:-1},
+  heroTitle:{color:COLORS.text,fontSize:36,fontWeight:'900',lineHeight:43,letterSpacing:-1},
   heroBody:{color:'#A9B6CB',fontSize:14,lineHeight:22,marginTop:12,maxWidth:560},
   pills:{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:20},
   pill:{backgroundColor:'#24334D',paddingHorizontal:11,paddingVertical:8,borderRadius:20},
@@ -160,6 +161,7 @@ const styles = StyleSheet.create({
   tipIcon:{fontSize:18,color:COLORS.violet},
   tipTitle:{color:COLORS.text,fontSize:12,fontWeight:'800',marginBottom:4},
   tipBody:{color:COLORS.muted,fontSize:11,lineHeight:18},
+  fontWarning:{padding:12,marginBottom:18,borderRadius:12,backgroundColor:'#3A2530',borderWidth:1,borderColor:'#74404C'},
+  fontWarningText:{color:'#FFD5DC',fontSize:12,lineHeight:18},
   footer:{color:'#5E6C85',fontSize:9,fontWeight:'800',letterSpacing:1.4,textAlign:'center',marginTop:28}
 });
-function wideFont(){ return 36; }

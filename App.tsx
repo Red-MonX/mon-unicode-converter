@@ -15,8 +15,8 @@ export default function App() {
   const [copied, setCopied] = useState('');
   const { width } = useWindowDimensions();
   const wide = width >= 720;
-  if (!fontsLoaded && !fontError) return <View style={styles.root}><StatusBar style="light" /><Text style={{color:COLORS.text,textAlign:'center',marginTop:80}}>Loading Mon fonts…</Text></View>;
   const count = useMemo(() => (active === 'unicode' ? unicode : mon).length, [active, unicode, mon]);
+  if (!fontsLoaded && !fontError) return <View style={styles.root}><StatusBar style="light" /><Text style={{color:COLORS.text,textAlign:'center',marginTop:80}}>Loading Mon fonts…</Text></View>;
 
   const changeUnicode = (value: string) => {
     setUnicode(value);

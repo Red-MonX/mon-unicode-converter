@@ -6,6 +6,7 @@ import { useFonts } from 'expo-font';
 import { Rabbit } from './src/rabbit';
 import DictionaryScreen from './src/DictionaryScreen';
 import SuggestionScreen from './src/SuggestionScreen';
+import AdminScreen from './src/AdminScreen';
 
 const COLORS = { bg:'#0B1020', panel:'#141C31', panel2:'#10182B', line:'#283550', text:'#F4F7FF', muted:'#91A0BA', teal:'#5EEAD4', violet:'#A78BFA', danger:'#FB7185' };
 
@@ -15,7 +16,7 @@ export default function App() {
   const [mon, setMon] = useState('');
   const [active, setActive] = useState<'unicode'|'mon'>('unicode');
   const [copied, setCopied] = useState('');
-  const [tab, setTab] = useState<'converter' | 'dictionary' | 'suggest'>('converter');
+  const [tab, setTab] = useState<'converter' | 'dictionary' | 'suggest' | 'admin'>('converter');
   const { width } = useWindowDimensions();
   const wide = width >= 720;
   const count = useMemo(() => (active === 'unicode' ? unicode : mon).length, [active, unicode, mon]);
@@ -88,8 +89,9 @@ export default function App() {
           <TouchableOpacity onPress={() => setTab('converter')} style={[styles.navTab, tab === 'converter' && styles.navTabActive]}><Text style={[styles.navTabText, tab === 'converter' && styles.navTabTextActive]}>Converter</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => setTab('dictionary')} style={[styles.navTab, tab === 'dictionary' && styles.navTabActive]}><Text style={[styles.navTabText, tab === 'dictionary' && styles.navTabTextActive]}>Dictionary</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => setTab('suggest')} style={[styles.navTab, tab === 'suggest' && styles.navTabActive]}><Text style={[styles.navTabText, tab === 'suggest' && styles.navTabTextActive]}>Suggest</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => setTab('admin')} style={[styles.navTab, tab === 'admin' && styles.navTabActive]}><Text style={[styles.navTabText, tab === 'admin' && styles.navTabTextActive]}>Admin</Text></TouchableOpacity>
         </View>
-        {tab === 'converter' ? (
+        {tab === 'admin' ? <AdminScreen /> : tab === 'converter' ? (
           <>
         <View style={styles.hero}>
           <Text style={styles.eyebrow}>MON LANGUAGE TOOL</Text>

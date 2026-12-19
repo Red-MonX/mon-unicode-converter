@@ -10,6 +10,8 @@ export default function SuggestionScreen() {
   const [translation, setTranslation] = useState('');
   const [notes, setNotes] = useState('');
   const [sending, setSending] = useState(false);
+  const [message, setMessage] = useState('');
+  const [messageError, setMessageError] = useState(false);
 
   const submit = async () => {
     const sourceWord = word.trim();
@@ -20,12 +22,13 @@ export default function SuggestionScreen() {
     }
     if (sending) return;
     setSending(true);
+    setMessage('');
+    setMessageError(false);
     try {
       const response = await fetch(SUPABASE_URL + '/rest/v1/word_suggestions', {
         method: 'POST',
         headers: {
           apikey: SUPABASE_PUBLISHABLE_KEY,
-          Authorization: 'Bearer ' + SUPABASE_PUBLISHABLE_KEY,
           'Content-Type': 'application/json',
           Prefer: 'return=minimal'
         },
@@ -44,9 +47,11 @@ export default function SuggestionScreen() {
       setWord('');
       setTranslation('');
       setNotes('');
-      Alert.alert('Suggestion received', 'Thank you! Your suggestion has been sent for review. It will not appear in the dictionary until it is approved.');
+      setMessage('Suggestion received! Thank you. Your word has been sent for admin review.');
+      setMessageError(false);
     } catch (error: any) {
-      Alert.alert('Could not submit', error?.message || 'Please check your internet connection and try again.');
+      setMessage('Could not submit: ' + (error?.message || 'Please check your internet connection and try again.'));
+      setMessageError(true);
     } finally {
       setSending(false);
     }
@@ -72,6 +77,7 @@ export default function SuggestionScreen() {
       <TextInput value={translation} onChangeText={setTranslation} placeholder={direction === 'mon_to_english' ? 'Enter the English meaning…' : 'Enter the Mon translation…'} placeholderTextColor="#66748E" style={[styles.input, direction === 'english_to_mon' && styles.monInput]} autoCorrect={false} />
       <Text style={styles.label}>Explanation or example (optional)</Text>
       <TextInput value={notes} onChangeText={setNotes} placeholder="Add context, pronunciation, or an example…" placeholderTextColor="#66748E" style={[styles.input, styles.notes]} multiline textAlignVertical="top" />
+      {message ? <Text accessibilityRole="alert" style={[styles.message, messageError && styles.messageError]}>{message}</Text> : null}
       <TouchableOpacity accessibilityRole="button" disabled={sending} onPress={submit} style={[styles.submit, sending && styles.submitDisabled]}>
         {sending ? <ActivityIndicator color="#08221F" /> : <Text style={styles.submitText}>Submit suggestion  ↗</Text>}
       </TouchableOpacity>
@@ -94,6 +100,8 @@ const styles = StyleSheet.create({
   input:{backgroundColor:COLORS.panel2,borderWidth:1,borderColor:'#354664',borderRadius:13,padding:14,color:COLORS.text,fontSize:16,minHeight:50},
   monInput:{fontSize:18},
   notes:{minHeight:100},
+  message:{color:COLORS.teal,fontSize:13,lineHeight:20,marginTop:16,padding:12,borderRadius:10,backgroundColor:'#12312F'},
+  messageError:{color:'#FFD5DC',backgroundColor:'#3A2530'},
   submit:{alignItems:'center',justifyContent:'center',padding:15,borderRadius:14,backgroundColor:COLORS.teal,marginTop:20,minHeight:52},
   submitDisabled:{opacity:0.65},
   submitText:{color:'#08221F',fontSize:13,fontWeight:'900'},

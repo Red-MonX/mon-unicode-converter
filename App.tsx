@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as Clipboard from 'expo-clipboard';
 import { useFonts } from 'expo-font';
 import { Rabbit } from './src/rabbit';
+import DictionaryScreen from './src/DictionaryScreen';
 
 const COLORS = { bg:'#0B1020', panel:'#141C31', panel2:'#10182B', line:'#283550', text:'#F4F7FF', muted:'#91A0BA', teal:'#5EEAD4', violet:'#A78BFA', danger:'#FB7185' };
 
@@ -13,6 +14,7 @@ export default function App() {
   const [mon, setMon] = useState('');
   const [active, setActive] = useState<'unicode'|'mon'>('unicode');
   const [copied, setCopied] = useState('');
+  const [tab, setTab] = useState<'converter' | 'dictionary'>('converter');
   const { width } = useWindowDimensions();
   const wide = width >= 720;
   const count = useMemo(() => (active === 'unicode' ? unicode : mon).length, [active, unicode, mon]);
@@ -81,6 +83,12 @@ export default function App() {
         </View>
         {fontError ? <View style={styles.fontWarning}><Text style={styles.fontWarningText}>Custom Mon fonts could not load. The converter is open, but some characters may not display correctly yet.\n\nFont error: {String(fontError)}</Text></View> : null}
 
+        <View style={styles.navTabs}>
+          <TouchableOpacity onPress={() => setTab('converter')} style={[styles.navTab, tab === 'converter' && styles.navTabActive]}><Text style={[styles.navTabText, tab === 'converter' && styles.navTabTextActive]}>Converter</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => setTab('dictionary')} style={[styles.navTab, tab === 'dictionary' && styles.navTabActive]}><Text style={[styles.navTabText, tab === 'dictionary' && styles.navTabTextActive]}>Dictionary</Text></TouchableOpacity>
+        </View>
+        {tab === 'converter' ? (
+          <>
         <View style={styles.hero}>
           <Text style={styles.eyebrow}>MON LANGUAGE TOOL</Text>
           <Text style={styles.heroTitle}>Every script,{"\n"}one simple space.</Text>
@@ -112,6 +120,9 @@ export default function App() {
           <View style={{flex:1}}><Text style={styles.tipTitle}>A little tip</Text><Text style={styles.tipBody}>Start typing in either box. The other side updates automatically as you type.</Text></View>
         </View>
         <Text style={styles.footer}>MADE FOR THE MON COMMUNITY  ·  VERSION 1.0</Text>
+          </>
+        ) : <DictionaryScreen />}
+
       </ScrollView>
     </View>
   );
@@ -119,6 +130,11 @@ export default function App() {
 
 const styles = StyleSheet.create({
   root:{flex:1,backgroundColor:COLORS.bg},
+  navTabs:{flexDirection:'row',gap:8,marginBottom:22,padding:5,borderRadius:14,backgroundColor:COLORS.panel2,borderWidth:1,borderColor:COLORS.line},
+  navTab:{flex:1,alignItems:'center',paddingVertical:11,borderRadius:10},
+  navTabActive:{backgroundColor:'#24334D'},
+  navTabText:{color:COLORS.muted,fontSize:13,fontWeight:'800'},
+  navTabTextActive:{color:COLORS.teal},
   page:{width:'100%',maxWidth:1120,alignSelf:'center',paddingHorizontal:20,paddingTop:Platform.OS==='web'?28:18,paddingBottom:44},
   topbar:{flexDirection:'row',alignItems:'center',gap:12,marginBottom:36},
   brandMark:{width:46,height:46,borderRadius:15,backgroundColor:'#1C3446',borderWidth:1,borderColor:'#315B66',alignItems:'center',justifyContent:'center'},

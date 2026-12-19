@@ -91,7 +91,8 @@ export default function App() {
           <TouchableOpacity onPress={() => setTab('suggest')} style={[styles.navTab, tab === 'suggest' && styles.navTabActive]}><Text style={[styles.navTabText, tab === 'suggest' && styles.navTabTextActive]}>Suggest</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => setTab('admin')} style={[styles.navTab, tab === 'admin' && styles.navTabActive]}><Text style={[styles.navTabText, tab === 'admin' && styles.navTabTextActive]}>Admin</Text></TouchableOpacity>
         </View>
-        {tab === 'admin' ? <AdminScreen /> : tab === 'converter' ? (
+        <View style={{ display: tab === 'admin' ? 'flex' : 'none' }}><AdminScreen /></View>
+        {tab !== 'admin' ? (tab === 'converter' ? (
           <>
         <View style={styles.hero}>
           <Text style={styles.eyebrow}>MON LANGUAGE TOOL</Text>
@@ -125,7 +126,7 @@ export default function App() {
         </View>
         <Text style={styles.footer}>MADE FOR THE MON COMMUNITY  ·  VERSION 1.0</Text>
           </>
-        ) : tab === 'dictionary' ? <DictionaryScreen /> : <SuggestionScreen />}
+        ) : tab === 'dictionary' ? <DictionaryScreen /> : <SuggestionScreen />) : null}
 
       </ScrollView>
     </View>

@@ -92,7 +92,7 @@ export default function DictionaryScreen() {
         value={query} onChangeText={setQuery}
         placeholder={direction === 'mon' ? 'Search a Mon word…' : 'Search an English word…'}
         placeholderTextColor="#66748E" autoCorrect={false} autoCapitalize="none"
-        style={[styles.search, direction === 'mon' && { fontFamily: 'MonLegacy' }]}
+        style={styles.search}
         accessibilityLabel="Dictionary search"
       />
       <Text style={styles.status}>{loading ? 'Loading dictionary…' : error ? 'Could not load dictionary' : query.trim() ? results.length + ' result(s) shown' : entries.length.toLocaleString() + ' entries · Enter a word to search'}</Text>

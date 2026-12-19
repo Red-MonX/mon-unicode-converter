@@ -20,6 +20,9 @@
     },
     "web": {
       "bundler": "metro"
+    },
+    "experiments": {
+      "baseUrl": "/mon-unicode-converter"
     }
   }
 }

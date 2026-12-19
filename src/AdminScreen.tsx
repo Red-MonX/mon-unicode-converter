@@ -1,0 +1,169 @@
+import React, { useCallback, useState } from 'react';
+import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './supabase';
+
+type Suggestion = {
+  id: string;
+  direction: 'mon_to_english' | 'english_to_mon';
+  source_word: string;
+  translation: string;
+  notes: string | null;
+  created_at: string;
+};
+
+const C = { panel:'#141C31', panel2:'#10182B', line:'#283550', text:'#F4F7FF', muted:'#91A0BA', teal:'#5EEAD4', red:'#FB7185' };
+const headers = (token: string) => ({
+  apikey: SUPABASE_PUBLISHABLE_KEY,
+  Authorization: 'Bearer ' + token,
+  'Content-Type': 'application/json'
+});
+
+export default function AdminScreen() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [token, setToken] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [items, setItems] = useState<Suggestion[]>([]);
+  const [edits, setEdits] = useState<Record<string, { source_word: string; translation: string; notes: string }>>({});
+
+  const load = useCallback(async (accessToken: string) => {
+    const response = await fetch(SUPABASE_URL + '/rest/v1/word_suggestions?select=id,direction,source_word,translation,notes,created_at&status=eq.pending&order=created_at.desc', {
+      headers: headers(accessToken)
+    });
+    if (!response.ok) throw new Error(await response.text() || 'Could not load suggestions.');
+    const data: Suggestion[] = await response.json();
+    setItems(data);
+    setEdits(Object.fromEntries(data.map(item => [item.id, {
+      source_word: item.source_word,
+      translation: item.translation,
+      notes: item.notes || ''
+    }])));
+  }, []);
+
+  const signIn = async () => {
+    if (!email.trim() || !password) {
+      Alert.alert('Missing details', 'Enter your admin email and password.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const response = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {
+        method: 'POST',
+        headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.access_token) throw new Error(data.msg || data.message || data.error_description || 'Sign-in failed.');
+      await load(data.access_token);
+      setToken(data.access_token);
+      setPassword('');
+    } catch (error: any) {
+      Alert.alert('Admin sign-in failed', error?.message || 'Please check your details.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const updateEdit = (id: string, field: 'source_word' | 'translation' | 'notes', value: string) => {
+    setEdits(current => ({ ...current, [id]: { ...current[id], [field]: value } }));
+  };
+
+  const review = async (item: Suggestion, status: 'approved' | 'rejected') => {
+    const edit = edits[item.id];
+    if (status === 'approved' && (!edit?.source_word.trim() || !edit?.translation.trim())) {
+      Alert.alert('Missing word', 'Both the word and translation are required before approval.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const response = await fetch(SUPABASE_URL + '/rest/v1/word_suggestions?id=eq.' + encodeURIComponent(item.id), {
+        method: 'PATCH',
+        headers: { ...headers(token), Prefer: 'return=minimal' },
+        body: JSON.stringify({
+          status,
+          source_word: edit.source_word.trim(),
+          translation: edit.translation.trim(),
+          notes: edit.notes.trim() || null
+        })
+      });
+      if (!response.ok) throw new Error(await response.text() || 'Could not save review.');
+      setItems(current => current.filter(row => row.id !== item.id));
+    } catch (error: any) {
+      Alert.alert('Could not save', error?.message || 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!token) {
+    return <View style={s.wrap}>
+      <Text style={s.eyebrow}>PRIVATE AREA</Text>
+      <Text style={s.heading}>Admin sign in</Text>
+      <Text style={s.intro}>Sign in with an account that has been added to the admins table.</Text>
+      <Text style={s.label}>Email</Text>
+      <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="Admin email" placeholderTextColor="#66748E" style={s.input} />
+      <Text style={s.label}>Password</Text>
+      <TextInput value={password} onChangeText={setPassword} secureTextEntry placeholder="Password" placeholderTextColor="#66748E" style={s.input} />
+      <TouchableOpacity disabled={busy} onPress={signIn} style={[s.primary, busy && s.disabled]}>
+        {busy ? <ActivityIndicator color="#08221F" /> : <Text style={s.primaryText}>Sign in</Text>}
+      </TouchableOpacity>
+      <Text style={s.foot}>Only approved administrator accounts can view and review suggestions.</Text>
+    </View>;
+  }
+
+  return <View style={s.wrap}>
+    <View style={s.top}>
+      <View style={{ flex: 1 }}>
+        <Text style={s.eyebrow}>ADMIN REVIEW</Text>
+        <Text style={s.heading}>Pending suggestions</Text>
+        <Text style={s.intro}>{items.length} waiting for review</Text>
+      </View>
+      <TouchableOpacity onPress={() => { setToken(''); setItems([]); }} style={s.signOut}><Text style={s.signOutText}>Sign out</Text></TouchableOpacity>
+    </View>
+    {busy ? <ActivityIndicator color={C.teal} style={{ marginVertical: 16 }} /> : null}
+    {items.length === 0 ? <Text style={s.empty}>No pending suggestions right now.</Text> : items.map(item => {
+      const edit = edits[item.id] || { source_word: item.source_word, translation: item.translation, notes: item.notes || '' };
+      return <View key={item.id} style={s.card}>
+        <Text style={s.direction}>{item.direction === 'mon_to_english' ? 'MON → ENGLISH' : 'ENGLISH → MON'}</Text>
+        <Text style={s.label}>Word</Text>
+        <TextInput value={edit.source_word} onChangeText={v => updateEdit(item.id, 'source_word', v)} style={s.input} />
+        <Text style={s.label}>Translation</Text>
+        <TextInput value={edit.translation} onChangeText={v => updateEdit(item.id, 'translation', v)} style={s.input} />
+        <Text style={s.label}>Notes</Text>
+        <TextInput value={edit.notes} onChangeText={v => updateEdit(item.id, 'notes', v)} style={[s.input, s.notes]} multiline />
+        <View style={s.actions}>
+          <TouchableOpacity disabled={busy} onPress={() => review(item, 'rejected')} style={s.reject}><Text style={s.rejectText}>Reject</Text></TouchableOpacity>
+          <TouchableOpacity disabled={busy} onPress={() => review(item, 'approved')} style={s.approve}><Text style={s.approveText}>Save & approve</Text></TouchableOpacity>
+        </View>
+      </View>;
+    })}
+    <TouchableOpacity disabled={busy} onPress={() => load(token).catch(error => Alert.alert('Refresh failed', error.message))} style={s.refresh}><Text style={s.refreshText}>Refresh list</Text></TouchableOpacity>
+  </View>;
+}
+
+const s = StyleSheet.create({
+  wrap:{backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:20,padding:18},
+  top:{flexDirection:'row',alignItems:'flex-start',gap:12},
+  eyebrow:{color:C.teal,fontSize:10,fontWeight:'900',letterSpacing:2,marginBottom:8},
+  heading:{color:C.text,fontSize:27,fontWeight:'900'},
+  intro:{color:C.muted,fontSize:13,lineHeight:20,marginTop:7,marginBottom:16},
+  label:{color:'#D7E0F0',fontSize:12,fontWeight:'800',marginBottom:7,marginTop:12},
+  input:{backgroundColor:C.panel2,borderWidth:1,borderColor:'#354664',borderRadius:12,padding:13,color:C.text,fontSize:15,minHeight:48},
+  notes:{minHeight:78},
+  primary:{alignItems:'center',justifyContent:'center',padding:15,borderRadius:13,backgroundColor:C.teal,marginTop:20,minHeight:50},
+  primaryText:{color:'#08221F',fontSize:13,fontWeight:'900'},
+  disabled:{opacity:0.6},
+  foot:{color:C.muted,fontSize:11,lineHeight:17,textAlign:'center',marginTop:14},
+  signOut:{paddingHorizontal:12,paddingVertical:9,borderRadius:10,backgroundColor:C.panel2,borderWidth:1,borderColor:C.line},
+  signOutText:{color:C.muted,fontSize:11,fontWeight:'800'},
+  empty:{color:C.muted,fontSize:13,paddingVertical:20},
+  card:{borderWidth:1,borderColor:C.line,borderRadius:15,padding:14,marginTop:14,backgroundColor:C.panel2},
+  direction:{color:C.teal,fontSize:10,fontWeight:'900',letterSpacing:1.3},
+  actions:{flexDirection:'row',gap:9,marginTop:16},
+  reject:{flex:1,alignItems:'center',padding:13,borderRadius:11,borderWidth:1,borderColor:'#75404D'},
+  rejectText:{color:C.red,fontSize:12,fontWeight:'900'},
+  approve:{flex:1,alignItems:'center',padding:13,borderRadius:11,backgroundColor:C.teal},
+  approveText:{color:'#08221F',fontSize:12,fontWeight:'900'},
+  refresh:{alignItems:'center',padding:12,marginTop:10},
+  refreshText:{color:C.teal,fontSize:12,fontWeight:'800'}
+});

@@ -179,7 +179,7 @@ export default function App() {
         </View>
         <Text style={styles.footer}>MADE FOR THE MON COMMUNITY  ·  VERSION 1.0</Text>
           </>
-        ) : tab === 'dictionary' ? <DictionaryScreen /> : <SuggestionScreen />) : null}
+        ) : tab === 'dictionary' ? <DictionaryScreen onSpeak={speak} /> : <SuggestionScreen />) : null}
 
       </ScrollView>
     </View>

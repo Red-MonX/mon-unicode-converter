@@ -26,7 +26,7 @@ function parseTSV(source: string): Entry[] {
       else quoted = !quoted;
     } else if (ch === '\\t' && !quoted) {
       fields.push(field); field = '';
-    } else if ((ch === '\\n' || ch === '\\r') && !quoted) {
+    } else if ((ch === '\\n' || ch === '\r') && !quoted) {
       if (ch === '\\r' && source[i + 1] === '\\n') i++;
       fields.push(field);
       if (fields.length >= 2 && fields[0].trim() && fields[1].trim()) {

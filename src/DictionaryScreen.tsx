@@ -82,7 +82,7 @@ function mergeEntries(base: Entry[], community: Entry[]): Entry[] {
   return [...base, ...additions];
 }
 
-export default function DictionaryScreen() {
+export default function DictionaryScreen({ onSpeak }: { onSpeak: (text: string, label: string) => void }) {
   const [direction, setDirection] = useState<'mon' | 'english'>('mon');
   const [query, setQuery] = useState('');
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -150,7 +150,12 @@ export default function DictionaryScreen() {
         <ScrollView style={styles.results} nestedScrollEnabled keyboardShouldPersistTaps="handled">
           {results.map((item, index) => (
             <View key={item.word + '-' + index} style={styles.result}>
-              <Text style={[styles.word, direction === 'english' && { fontFamily: 'MonLegacy' }]}>{item.word}</Text>
+              <View style={styles.wordRow}>
+                <Text style={[styles.word, { flex: 1 }, direction === 'english' && { fontFamily: 'MonLegacy' }]}>{item.word}</Text>
+                <TouchableOpacity onPress={() => onSpeak(direction === 'mon' ? item.word : item.meaning, 'Dictionary: ' + item.word)} style={styles.speakBtn} accessibilityRole="button" accessibilityLabel={'Speak Mon pronunciation for ' + item.word}>
+                  <Text style={styles.speakText}>🔊 Speak</Text>
+                </TouchableOpacity>
+              </View>
               <Text style={styles.meaning}>{item.meaning}</Text>
             </View>
           ))}
@@ -181,7 +186,10 @@ const styles = StyleSheet.create({
   empty:{color:'#7E8CA5',fontSize:13,paddingVertical:22,textAlign:'center'},
   results:{maxHeight:520,marginTop:6},
   result:{paddingVertical:14,borderBottomWidth:1,borderBottomColor:COLORS.line},
-  word:{color:COLORS.teal,fontSize:19,fontWeight:'800',marginBottom:6},
+  wordRow:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:6},
+  speakBtn:{paddingHorizontal:11,paddingVertical:7,borderRadius:9,backgroundColor:'#25334B'},
+  speakText:{color:COLORS.teal,fontSize:11,fontWeight:'800'},
+  word:{color:COLORS.teal,fontSize:19,fontWeight:'800',marginBottom:0},
   meaning:{color:COLORS.text,fontSize:14,lineHeight:22},
   limit:{color:COLORS.muted,fontSize:11,textAlign:'center',padding:14}
 });

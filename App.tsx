@@ -1,12 +1,29 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Alert, Keyboard, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Clipboard from 'expo-clipboard';
+import { Audio } from 'expo-av';
 import { useFonts } from 'expo-font';
 import { Rabbit } from './src/rabbit';
 import DictionaryScreen from './src/DictionaryScreen';
 import SuggestionScreen from './src/SuggestionScreen';
 import AdminScreen from './src/AdminScreen';
+
+const TTS_URL = 'https://bacon-corny-panorama.ngrok-free.dev/tts';
+
+const bytesToBase64 = (bytes: Uint8Array) => {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  let result = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const a = bytes[i];
+    const hasB = i + 1 < bytes.length;
+    const hasC = i + 2 < bytes.length;
+    const b = hasB ? bytes[i + 1] : 0;
+    const c = hasC ? bytes[i + 2] : 0;
+    result += chars[a >> 2] + chars[((a & 3) << 4) | (b >> 4)] + (hasB ? chars[((b & 15) << 2) | (c >> 6)] : '=') + (hasC ? chars[c & 63] : '=');
+  }
+  return result;
+};
 
 const COLORS = { bg:'#0B1020', panel:'#141C31', panel2:'#10182B', line:'#283550', text:'#F4F7FF', muted:'#91A0BA', teal:'#5EEAD4', violet:'#A78BFA', danger:'#FB7185' };
 
@@ -16,6 +33,8 @@ export default function App() {
   const [mon, setMon] = useState('');
   const [active, setActive] = useState<'unicode'|'mon'>('unicode');
   const [copied, setCopied] = useState('');
+  const [speaking, setSpeaking] = useState('');
+  const soundRef = useRef<Audio.Sound | null>(null);
   const [tab, setTab] = useState<'converter' | 'dictionary' | 'suggest' | 'admin'>('converter');
   const { width } = useWindowDimensions();
   const wide = width >= 720;
@@ -38,6 +57,35 @@ export default function App() {
     await Clipboard.setStringAsync(value);
     setCopied(label);
     setTimeout(() => setCopied(''), 1600);
+  };
+
+  const speak = async (value: string, label: string) => {
+    if (!value.trim()) { Alert.alert('Nothing to speak', 'Enter some Mon text first.'); return; }
+    try {
+      setSpeaking(label);
+      if (soundRef.current) { await soundRef.current.unloadAsync(); soundRef.current = null; }
+      const response = await fetch(TTS_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text:value}), });
+      if (!response.ok) throw new Error((await response.text()).slice(0,300) || 'Speech server returned an error.');
+      const blob = await response.blob();
+      if (Platform.OS === 'web') {
+        const audioUrl = URL.createObjectURL(blob);
+        const audio = new window.Audio(audioUrl);
+        audio.onended = () => { URL.revokeObjectURL(audioUrl); setSpeaking(''); };
+        audio.onerror = () => { URL.revokeObjectURL(audioUrl); setSpeaking(''); Alert.alert('Playback error', 'Could not play the generated audio.'); };
+        await audio.play();
+      } else {
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const uri = 'data:audio/wav;base64,' + bytesToBase64(bytes);
+        const created = await Audio.Sound.createAsync({ uri }, { shouldPlay:true });
+        soundRef.current = created.sound;
+        created.sound.setOnPlaybackStatusUpdate(status => {
+          if (status.isLoaded && status.didJustFinish) { created.sound.unloadAsync(); soundRef.current = null; setSpeaking(''); }
+        });
+      }
+    } catch (error) {
+      setSpeaking('');
+      Alert.alert('Mon speech unavailable', error instanceof Error ? error.message : 'Check that your Colab and ngrok server are running.');
+    }
   };
 
   const editor = (title: string, subtitle: string, value: string, onChange: (v:string)=>void, type:'unicode'|'mon') => (
@@ -64,9 +112,14 @@ export default function App() {
       />
       <View style={styles.editorFoot}>
         <Text style={styles.hint}>{type==='unicode'?'Unicode':'Mon legacy'} · Live conversion</Text>
-        <TouchableOpacity onPress={()=>copy(value,title)} style={styles.copyBtn} accessibilityRole="button">
-          <Text style={styles.copyText}>{copied===title?'✓ Copied':'Copy text'}</Text>
-        </TouchableOpacity>
+        <View style={{flexDirection:'row',gap:7}}>
+          <TouchableOpacity onPress={()=>speak(value,title)} style={styles.copyBtn} accessibilityRole="button" disabled={speaking===title}>
+            <Text style={styles.copyText}>{speaking===title?'◌ Speaking…':'🔊 Speak'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={()=>copy(value,title)} style={styles.copyBtn} accessibilityRole="button">
+            <Text style={styles.copyText}>{copied===title?'✓ Copied':'Copy text'}</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </View>
   );

@@ -38,6 +38,9 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm install
 
+      - name: Ensure Expo audio package is installed
+        run: npx expo install expo-av
+
       - name: Generate Android project
         run: npx expo prebuild --platform android --no-install
 

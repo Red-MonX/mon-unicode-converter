@@ -29,6 +29,7 @@ export default function AdminScreen() {
   const [busy, setBusy] = useState(false);
   const [items, setItems] = useState<Suggestion[]>([]);
   const [approved, setApproved] = useState<Suggestion[]>([]);
+  const [deleteTarget, setDeleteTarget] = useState<Suggestion | null>(null);
   const [edits, setEdits] = useState<Record<string, Edit>>({});
 
   const load = useCallback(async (accessToken: string) => {
@@ -120,26 +121,22 @@ export default function AdminScreen() {
     }
   };
 
-  const deleteApproved = (item: Suggestion) => {
-    Alert.alert('Delete approved word?', 'This will permanently remove this community word from the Dictionary.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: async () => {
-        setBusy(true);
-        try {
-          const response = await fetch(SUPABASE_URL + '/rest/v1/word_suggestions?id=eq.' + encodeURIComponent(item.id), {
-            method: 'DELETE',
-            headers: { ...headers(token), Prefer: 'return=minimal' }
-          });
-          if (!response.ok) throw new Error(await response.text() || 'Could not delete word.');
-          setApproved(current => current.filter(row => row.id !== item.id));
-          setEdits(current => { const next = { ...current }; delete next[item.id]; return next; });
-        } catch (error: any) {
-          Alert.alert('Delete failed', error?.message || 'Please try again.');
-        } finally {
-          setBusy(false);
-        }
-      }}
-    ]);
+  const deleteApproved = async (item: Suggestion) => {
+    setBusy(true);
+    try {
+      const response = await fetch(SUPABASE_URL + '/rest/v1/word_suggestions?id=eq.' + encodeURIComponent(item.id), {
+        method: 'DELETE',
+        headers: { ...headers(token), Prefer: 'return=minimal' }
+      });
+      if (!response.ok) throw new Error(await response.text() || 'Could not delete word.');
+      setApproved(current => current.filter(row => row.id !== item.id));
+      setEdits(current => { const next = { ...current }; delete next[item.id]; return next; });
+      setDeleteTarget(null);
+    } catch (error: any) {
+      Alert.alert('Delete failed', error?.message || 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const renderFields = (item: Suggestion, approvedItem = false) => {
@@ -154,7 +151,7 @@ export default function AdminScreen() {
       <TextInput value={edit.notes} onChangeText={v => updateEdit(item.id, 'notes', v)} style={[s.input, s.notes]} multiline />
       {approvedItem ? <View style={s.actions}>
         <TouchableOpacity disabled={busy} onPress={() => saveApproved(item)} style={s.approve}><Text style={s.approveText}>Save changes</Text></TouchableOpacity>
-        <TouchableOpacity disabled={busy} onPress={() => deleteApproved(item)} style={s.reject}><Text style={s.rejectText}>Delete</Text></TouchableOpacity>
+        <TouchableOpacity disabled={busy} onPress={() => setDeleteTarget(item)} style={s.reject}><Text style={s.rejectText}>Delete</Text></TouchableOpacity>
       </View> : <View style={s.actions}>
         <TouchableOpacity disabled={busy} onPress={() => review(item, 'rejected')} style={s.reject}><Text style={s.rejectText}>Reject</Text></TouchableOpacity>
         <TouchableOpacity disabled={busy} onPress={() => review(item, 'approved')} style={s.approve}><Text style={s.approveText}>Save & approve</Text></TouchableOpacity>
@@ -189,6 +186,14 @@ export default function AdminScreen() {
     </View>
     {busy ? <ActivityIndicator color={C.teal} style={{ marginVertical: 16 }} /> : null}
     {items.length === 0 ? <Text style={s.empty}>No pending suggestions right now.</Text> : items.map(item => renderFields(item))}
+    {deleteTarget ? <View style={s.confirmBox}>
+      <Text style={s.confirmTitle}>Delete “{deleteTarget.source_word}”?</Text>
+      <Text style={s.confirmText}>This permanently removes this approved community word from the Dictionary.</Text>
+      <View style={s.actions}>
+        <TouchableOpacity disabled={busy} onPress={() => setDeleteTarget(null)} style={s.reject}><Text style={s.rejectText}>Cancel</Text></TouchableOpacity>
+        <TouchableOpacity disabled={busy} onPress={() => deleteApproved(deleteTarget)} style={s.deleteConfirm}><Text style={s.deleteConfirmText}>{busy ? 'Deleting…' : 'Confirm delete'}</Text></TouchableOpacity>
+      </View>
+    </View> : null}
     <Text style={s.sectionTitle}>Approved words ({approved.length})</Text>
     {approved.length === 0 ? <Text style={s.empty}>No approved community words yet.</Text> : approved.map(item => renderFields(item, true))}
     <TouchableOpacity disabled={busy} onPress={() => load(token).catch(error => Alert.alert('Refresh failed', error.message))} style={s.refresh}><Text style={s.refreshText}>Refresh lists</Text></TouchableOpacity>
@@ -201,6 +206,11 @@ const s = StyleSheet.create({
   eyebrow:{color:C.teal,fontSize:10,fontWeight:'900',letterSpacing:2,marginBottom:8},
   heading:{color:C.text,fontSize:27,fontWeight:'900'},
   intro:{color:C.muted,fontSize:13,lineHeight:20,marginTop:7,marginBottom:16},
+  confirmBox:{marginTop:16,padding:14,borderRadius:13,borderWidth:1,borderColor:'#75404D',backgroundColor:'#2A1B29'},
+  confirmTitle:{color:C.text,fontSize:15,fontWeight:'900'},
+  confirmText:{color:C.muted,fontSize:12,lineHeight:18,marginTop:6},
+  deleteConfirm:{flex:1,alignItems:'center',justifyContent:'center',padding:13,borderRadius:11,backgroundColor:C.red},
+  deleteConfirmText:{color:'#250A12',fontSize:12,fontWeight:'900'},
   sectionTitle:{color:C.text,fontSize:20,fontWeight:'900',marginTop:24,marginBottom:4},
   label:{color:'#D7E0F0',fontSize:12,fontWeight:'800',marginBottom:7,marginTop:12},
   input:{backgroundColor:C.panel2,borderWidth:1,borderColor:'#354664',borderRadius:12,padding:13,color:C.text,fontSize:15,minHeight:48},

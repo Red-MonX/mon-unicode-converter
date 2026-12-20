@@ -74,8 +74,15 @@ export default function App() {
         audio.onerror = () => { URL.revokeObjectURL(audioUrl); setSpeaking(''); Alert.alert('Playback error', 'Could not play the generated audio.'); };
         await audio.play();
       } else {
-        const bytes = new Uint8Array(await blob.arrayBuffer());
-        const uri = 'data:audio/wav;base64,' + bytesToBase64(bytes);
+        const reader = new FileReader();
+        const uri = await new Promise<string>((resolve, reject) => {
+          reader.onloadend = () => {
+            if (typeof reader.result === 'string') resolve(reader.result);
+            else reject(new Error('Could not read generated audio.'));
+          };
+          reader.onerror = () => reject(new Error('Could not read generated audio.'));
+          reader.readAsDataURL(blob);
+        });
         const created = await Audio.Sound.createAsync({ uri }, { shouldPlay:true });
         soundRef.current = created.sound;
         created.sound.setOnPlaybackStatusUpdate(status => {

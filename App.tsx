@@ -5,9 +5,6 @@ import * as Clipboard from 'expo-clipboard';
 import { Audio } from 'expo-av';
 import { useFonts } from 'expo-font';
 import { Rabbit } from './src/rabbit';
-import DictionaryScreen from './src/DictionaryScreen';
-import SuggestionScreen from './src/SuggestionScreen';
-import AdminScreen from './src/AdminScreen';
 
 const TTS_URL = 'https://bacon-corny-panorama.ngrok-free.dev/tts';
 
@@ -35,7 +32,6 @@ export default function App() {
   const [copied, setCopied] = useState('');
   const [speaking, setSpeaking] = useState('');
   const soundRef = useRef<Audio.Sound | null>(null);
-  const [tab, setTab] = useState<'converter' | 'dictionary' | 'suggest' | 'admin'>('converter');
   const { width } = useWindowDimensions();
   const wide = width >= 720;
   const count = useMemo(() => (active === 'unicode' ? unicode : mon).length, [active, unicode, mon]);
@@ -145,15 +141,6 @@ export default function App() {
         </View>
         {fontError ? <View style={styles.fontWarning}><Text style={styles.fontWarningText}>Custom Mon fonts could not load. The converter is open, but some characters may not display correctly yet.\n\nFont error: {String(fontError)}</Text></View> : null}
 
-        <View style={styles.navTabs}>
-          <TouchableOpacity onPress={() => setTab('converter')} style={[styles.navTab, tab === 'converter' && styles.navTabActive]}><Text style={[styles.navTabText, tab === 'converter' && styles.navTabTextActive]}>Converter</Text></TouchableOpacity>
-          <TouchableOpacity onPress={() => setTab('dictionary')} style={[styles.navTab, tab === 'dictionary' && styles.navTabActive]}><Text style={[styles.navTabText, tab === 'dictionary' && styles.navTabTextActive]}>Dictionary</Text></TouchableOpacity>
-          <TouchableOpacity onPress={() => setTab('suggest')} style={[styles.navTab, tab === 'suggest' && styles.navTabActive]}><Text style={[styles.navTabText, tab === 'suggest' && styles.navTabTextActive]}>Suggest</Text></TouchableOpacity>
-          <TouchableOpacity onPress={() => setTab('admin')} style={[styles.navTab, tab === 'admin' && styles.navTabActive]}><Text style={[styles.navTabText, tab === 'admin' && styles.navTabTextActive]}>Admin</Text></TouchableOpacity>
-        </View>
-        <View style={{ display: tab === 'admin' ? 'flex' : 'none' }}><AdminScreen /></View>
-        {tab !== 'admin' ? (tab === 'converter' ? (
-          <>
         <View style={styles.hero}>
           <Text style={styles.eyebrow}>MON LANGUAGE TOOL</Text>
           <Text style={styles.heroTitle}>Every script,{"\n"}one simple space.</Text>
@@ -186,7 +173,8 @@ export default function App() {
         </View>
         <Text style={styles.footer}>MADE FOR THE MON COMMUNITY  ·  VERSION 1.0</Text>
           </>
-        ) : tab === 'dictionary' ? <DictionaryScreen onSpeak={speak} /> : <SuggestionScreen />) : null}
+        </>
+      ) : tab === 'dictionary' ? <DictionaryScreen onSpeak={speak} /> : <SuggestionScreen />) : null}
 
       </ScrollView>
     </View>

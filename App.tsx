@@ -172,10 +172,6 @@ export default function App() {
           <View style={{flex:1}}><Text style={styles.tipTitle}>A little tip</Text><Text style={styles.tipBody}>Start typing in either box. The other side updates automatically as you type.</Text></View>
         </View>
         <Text style={styles.footer}>MADE FOR THE MON COMMUNITY  ·  VERSION 1.0</Text>
-          </>
-        </>
-      ) : tab === 'dictionary' ? <DictionaryScreen onSpeak={speak} /> : <SuggestionScreen />) : null}
-
       </ScrollView>
     </View>
   );
@@ -183,11 +179,6 @@ export default function App() {
 
 const styles = StyleSheet.create({
   root:{flex:1,backgroundColor:COLORS.bg},
-  navTabs:{flexDirection:'row',gap:8,marginBottom:22,padding:5,borderRadius:14,backgroundColor:COLORS.panel2,borderWidth:1,borderColor:COLORS.line},
-  navTab:{flex:1,alignItems:'center',paddingVertical:11,borderRadius:10},
-  navTabActive:{backgroundColor:'#24334D'},
-  navTabText:{color:COLORS.muted,fontSize:13,fontWeight:'800'},
-  navTabTextActive:{color:COLORS.teal},
   page:{width:'100%',maxWidth:1120,alignSelf:'center',paddingHorizontal:20,paddingTop:Platform.OS==='web'?28:18,paddingBottom:44},
   topbar:{flexDirection:'row',alignItems:'center',gap:12,marginBottom:36},
   brandMark:{width:46,height:46,borderRadius:15,backgroundColor:'#1C3446',borderWidth:1,borderColor:'#315B66',alignItems:'center',justifyContent:'center'},
